@@ -23,9 +23,9 @@
       },
       "Microsoft.AspNetCore.Components.WebAssembly.DevServer": {
         "type": "Direct",
-        "requested": "[10.0.16, )",
-        "resolved": "10.0.16",
-        "contentHash": "Ci9RwIwci/Niyxs8diaPIGjt2xz39A7rLGpEAY5PZUL6D0BqPbXB1ORWoHVwg7EsVStIZqO9oshLh9TjMgmxJA=="
+        "requested": "[11.0.1, )",
+        "resolved": "11.0.1",
+        "contentHash": "+nI8nl9t9HGKYK+PwzuPKEAeIAood5KJoa0ayY9oUMVii6UzMExOohhqipJYBQ1cz8n3i9wBFmMgKRaCoDxqng=="
       },
       "Microsoft.NET.ILLink.Tasks": {
         "type": "Direct",
