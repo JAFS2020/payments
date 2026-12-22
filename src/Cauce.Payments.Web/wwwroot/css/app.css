@@ -436,6 +436,9 @@ nav a[aria-current] {
   position: relative;
   padding: 12px 18px 14px;
   border-bottom: 2px dashed #bbb5a3;
+}
+/* Only the newest one comes out of the printer. */
+.ticket:first-child {
   animation: feed 0.5s steps(9);
 }
 .ticket > span:not(.stamp),
