@@ -1,0 +1,17 @@
+<section aria-label="Whose key is in the machine" class="lock turn-@Till.Role.ToString().ToLowerInvariant()">
+    <span class="cylinder" aria-hidden="true"><span></span></span>
+    <div role="radiogroup" aria-label="Role">
+        @foreach (var role in Enum.GetValues<Role>())
+        {
+            <label>
+                <input type="radio" name="role" checked="@(Till.Role == role)" @onchange="() => Till.TurnKey(role)" />
+                <span>@role</span>
+            </label>
+        }
+    </div>
+</section>
+
+@code {
+    [Parameter, EditorRequired]
+    public required Till Till { get; set; }
+}

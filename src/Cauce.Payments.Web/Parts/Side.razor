@@ -1,0 +1,54 @@
+@inject Register Register
+
+<section class="side" aria-label="Connection">
+    <div class="leverbox">
+        <button class="lever @(Till.Lesson is Lesson.Unplug or Lesson.PlugIn ? "next" : "")" type="button" role="switch"
+                aria-checked="@Aria(Till.IsOnline)" aria-label="Internet" @onclick="() => Till.ConnectAsync(!Till.IsOnline)">
+            <span class="knob"></span>
+        </button>
+        <p>
+            <strong>Internet</strong>
+            <span @key="Till.IsOnline">@(Till.IsOnline ? "Connected" : "Unplugged")</span>
+        </p>
+    </div>
+    <div class="bank">
+        <button class="rocker" type="button" role="switch" aria-checked="@Aria(Register.IsBankUp)" aria-label="Bank"
+                @onclick="() => Register.SwitchBank(!Register.IsBankUp)"><span></span></button>
+        <p>
+            <strong>Bank</strong>
+            <span @key="Register.IsBankUp">@(Register.IsBankUp ? "Answering" : "Not answering")</span>
+        </p>
+    </div>
+    <ul class="lamps">
+        <li class="green @On(!Till.IsBlocked)"><span class="lamp"></span>Ready to sell</li>
+        <li class="amber @On(Till.Waiting.Count > 0)"><span class="lamp"></span>Saved here</li>
+        <li class="blue @On(Till.IsSending)"><span class="lamp"></span>Sending</li>
+    </ul>
+    <div class="tape">
+        <h2>Requests</h2>
+        @if (Till.Exchanges.Count == 0)
+        {
+            <p>Nothing sent yet.</p>
+        }
+        <ol translate="no">
+            @foreach (var exchange in Till.Exchanges)
+            {
+                <li @key="exchange.Id">
+                    <span>@exchange.Method @Short(exchange.Path)</span>
+                    <b class="@(exchange.Status is >= 200 and < 300 ? "good" : "bad")">@exchange.Status</b>
+                </li>
+            }
+        </ol>
+    </div>
+</section>
+
+@code {
+    [Parameter, EditorRequired]
+    public required Till Till { get; set; }
+
+    private static string Aria(bool value) => value ? "true" : "false";
+
+    private static string On(bool value) => value ? "on" : "";
+
+    private static string Short(string path) => path.StartsWith("/devices/", StringComparison.Ordinal) ? "/devices/.../access" : path;
+}

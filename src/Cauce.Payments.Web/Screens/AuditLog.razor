@@ -1,0 +1,74 @@
+<section class="cheat" aria-labelledby="log-title">
+    <h2 id="log-title">Who did what.</h2>
+    <p>Each line seals the one before. Rewrite one and the chain breaks.</p>
+    <div class="hatch">
+        <div class="tools">
+            <button class="key" type="button" @onclick="OpenAsync">Open the log</button>
+            @if (_report is not null)
+            {
+                <button class="key" type="button" @onclick="ChangeThePast">Change the past</button>
+            }
+            @if (Till.Role == Role.Supervisor)
+            {
+                <button class="key" type="button" @onclick="() => Till.ChangeAccessAsync(Till.IsBlocked)" @key="Till.IsBlocked">
+                    @(Till.IsBlocked ? "Unblock this device" : "Stolen? Block this device")
+                </button>
+            }
+        </div>
+        <div class="verdict">
+            <div aria-live="polite">
+                <b @key="Title">@Title</b>
+            </div>
+            @if (_report is { } report)
+            {
+                <ol class="log" tabindex="0" aria-label="Log">
+                    @foreach (var entry in report.Entries.Reverse())
+                    {
+                        <li @key="entry" class="@(report.BrokenAt == entry.Position ? "broken" : "")">
+                            <span>@entry.Position</span>
+                            <span>@Time.Of(entry.AtMs)</span>
+                            <span><strong>@entry.Actor: @entry.Action.</strong> @entry.Detail</span>
+                            <code translate="no">@entry.Hash[..8]</code>
+                        </li>
+                    }
+                </ol>
+            }
+        </div>
+    </div>
+</section>
+
+@code {
+    private AuditReport? _report;
+    private string? _problem;
+
+    [Parameter, EditorRequired]
+    public required Till Till { get; set; }
+
+    private string Title => (_problem, _report) switch
+    {
+        ({ } problem, _) => problem,
+        (_, null) => "Closed.",
+        (_, { BrokenAt: { } line }) => $"Caught. Line {line} was changed.",
+        (_, { } report) => $"{report.Entries.Count} lines. Nothing was changed.",
+    };
+
+    private async Task OpenAsync()
+    {
+        var answer = await Till.AuditAsync();
+        (_report, _problem) = (answer.Value, answer.Problem);
+    }
+
+    /// <summary>Edits a copy, as someone with access to the database would do.</summary>
+    private void ChangeThePast()
+    {
+        if (_report is not { BrokenAt: null } report)
+        {
+            return;
+        }
+
+        var trail = new AuditTrail([.. report.Entries]);
+        var victim = trail.Entries.FindLast(entry => entry.Action == nameof(PaymentStatus.Paid)) ?? trail.Entries[0];
+        var changed = new AuditTrail(trail.Entries.Replace(victim, victim with { Detail = "Nothing happened here." }));
+        _report = new AuditReport(changed.Entries, changed.FindBreak(trail.Seal));
+    }
+}

@@ -1,0 +1,104 @@
+<section class="book" aria-label="Payments">
+    <div class="filters" role="group" aria-label="Show">
+        @foreach (var filter in Filters)
+        {
+            <button class="key" type="button" aria-pressed="@(filter == _filter ? "true" : "false")" @onclick="() => _filter = filter">@filter.Name</button>
+        }
+    </div>
+    <ol class="rows" aria-label="Payments">
+        @foreach (var payment in Shown.Take(_visible))
+        {
+            <li @key="payment.Number">
+                <button type="button" aria-pressed="@(payment.Number == Selected?.Number ? "true" : "false")" @onclick="() => Select(payment)">
+                    <span>No. @payment.Number</span>
+                    <b>@Money.Format(payment.Request.Cents)</b>
+                    <span>@payment.Request.Method, @Time.Of(payment.Request.AtMs)</span>
+                    <Stamp Status="payment.Status" />
+                </button>
+            </li>
+        }
+    </ol>
+    @if (Shown.Count > _visible)
+    {
+        <button class="key more" type="button" @onclick="() => _visible += PageSize">Show more</button>
+    }
+    @if (Shown.Count == 0)
+    {
+        <p class="empty">Nothing here.</p>
+    }
+</section>
+
+<section class="detail" aria-label="Selected payment">
+    <Display Till="Till" />
+    @if (Selected is { } selected)
+    {
+        <div class="receipt" @key="selected">
+            <Ticket Title="@($"No. {selected.Number}")" Request="selected.Request" Status="selected.Status" />
+            <p>@selected.Reason</p>
+        </div>
+        @if (selected.Status == PaymentStatus.InReview)
+        {
+            <div class="actions">
+                <button class="key approve" type="button" disabled="@IsBusy" @onclick="() => Till.DecideAsync(selected, true)">Approve</button>
+                <button class="key" type="button" disabled="@IsBusy" @onclick="() => Till.DecideAsync(selected, false)">Decline</button>
+            </div>
+        }
+        else if (selected.RefundableCents > 0)
+        {
+            <div class="actions">
+                <button class="key" type="button" disabled="@IsBusy" @onclick="() => Till.RefundAsync(selected, selected.RefundableCents)">Return all</button>
+                <form @onsubmit="() => ReturnPartAsync(selected)">
+                    <label for="part">Or only a part</label>
+                    <input id="part" inputmode="decimal" autocomplete="off" placeholder="0.00" maxlength="12" @bind="_part" @bind:event="oninput" />
+                    <button class="key" type="submit" disabled="@(IsBusy || Money.Parse(_part) is null or 0)">Return part</button>
+                </form>
+            </div>
+        }
+    }
+    @if (Till.Role != Role.Supervisor)
+    {
+        <button class="key" type="button" @onclick="() => Till.TurnKey(Role.Supervisor)">Use the supervisor key</button>
+    }
+</section>
+
+@code {
+    private static readonly Filter[] Filters =
+    [
+        new("All", _ => true),
+        new("On hold", payment => payment.Status == PaymentStatus.InReview),
+        new("Returned", payment => payment.RefundedCents > 0),
+    ];
+
+    private const int PageSize = 30;
+
+    private int _visible = PageSize;
+    private Filter _filter = Filters[0];
+    private int? _selected;
+    private string? _part;
+
+    [Parameter, EditorRequired]
+    public required Till Till { get; set; }
+
+    private bool IsBusy => Till.Undoable is not null;
+
+    private IReadOnlyList<Payment> Shown => [.. Till.Payments.Where(_filter.Matches)];
+
+    /// <summary>The one that needs a person comes first.</summary>
+    private Payment? Selected =>
+        Till.Payments.FirstOrDefault(payment => payment.Number == _selected)
+        ?? Till.Payments.FirstOrDefault(payment => payment.Status == PaymentStatus.InReview)
+        ?? Till.Payments.FirstOrDefault();
+
+    private void Select(Payment payment) => (_selected, _part) = (payment.Number, null);
+
+    private async Task ReturnPartAsync(Payment payment)
+    {
+        if (Money.Parse(_part) is { } cents)
+        {
+            Select(payment);
+            await Till.RefundAsync(payment, cents);
+        }
+    }
+
+    private sealed record Filter(string Name, Func<Payment, bool> Matches);
+}

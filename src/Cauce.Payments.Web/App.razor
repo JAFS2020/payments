@@ -1,0 +1,155 @@
+@inject Register Register
+@inject NavigationManager Navigation
+@implements IDisposable
+
+@if (Register.IsOpenElsewhere)
+{
+    <main class="notice" id="main">
+        <h1>The register is open in another tab.</h1>
+        <p>Two at once would mix their payments.</p>
+        <button class="key pay" type="button" @onclick="Register.UseHereAsync">Use it here</button>
+    </main>
+}
+else if (Register.Till is { } till)
+{
+    <header class="top">
+        <h1 @key="_screen">@Heading.Title</h1>
+        <p @key="Heading.Text">@Heading.Text</p>
+    </header>
+    <div class="bar">
+        <nav aria-label="Screens">
+            <a href="#charge" aria-current="@Current("charge")">Charge</a>
+            <a href="#history" aria-current="@Current("history")">
+                History
+                @if (ReviewCount > 0)
+                {
+                    <b class="badge">@ReviewCount<span class="sr"> on hold</span></b>
+                }
+            </a>
+            <a href="#close" aria-current="@Current("close")">Close the day</a>
+        </nav>
+        <KeySwitch Till="till" />
+    </div>
+    <main id="main">
+        <div class="machine">
+            @switch (_screen)
+            {
+                case "history":
+                    <History Till="till" />
+                    break;
+                case "close":
+                    <CloseTheDay Till="till" />
+                    break;
+                default:
+                    <Charge Till="till" />
+                    break;
+            }
+            <Side Till="till" />
+        </div>
+        @switch (_screen)
+        {
+            case "history":
+                <AuditLog Till="till" />
+                break;
+            case "charge":
+                <Cheat />
+                break;
+        }
+    </main>
+    <footer>
+        <p>Sample data. The bank and the internet are simulated. The C# rules and the cryptography are real, and they run in your browser.</p>
+        <p>
+            <a href="https://github.com/JAFS2020/payments">Read the code</a>
+            <a href="https://jafs2020.github.io">Portfolio of Jose Fretel</a>
+            <button type="button" class="link" @onclick="Register.StartOverAsync">Start over</button>
+        </p>
+    </footer>
+    @if (Register.HasUpdate)
+    {
+        <div class="update" role="status">
+            <span>There is a new version.</span>
+            <button class="key" type="button" @onclick="Register.UpdateAsync">Update</button>
+        </div>
+    }
+}
+else if (_failed)
+{
+    <main class="notice" id="main">
+        <h1>The register did not open.</h1>
+        <p>Reload the page. If it happens again, start over: the sample data will be new.</p>
+        <button class="key pay" type="button" @onclick="Register.StartOverAsync">Start over</button>
+    </main>
+}
+else
+{
+    <main class="notice" id="main">
+        <h1>Pull the plug. Keep selling.</h1>
+        <p role="status">Turning the machine on...</p>
+    </main>
+}
+
+@code {
+    private string _screen = "charge";
+    private bool _failed;
+
+    private (string Title, string Text, string Prompt) Heading => _screen switch
+    {
+        "history" => ("Every payment. Every change.", "Pick a payment to return the money or give it a second look.", "Pick a payment."),
+        "close" => ("Count the cash. It knows.", "Take a note from the drawer and close the day. See if it notices.", "Ready to close."),
+        _ => ("Pull the plug. Keep selling.", "A payment console that works without internet.", "Type an amount and press Pay."),
+    };
+
+    private int ReviewCount => Register.Till?.Payments.Count(payment => payment.Status == PaymentStatus.InReview) ?? 0;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Register.Changed += Redraw;
+        Navigation.LocationChanged += Moved;
+        ReadAddress();
+        try
+        {
+            await Register.OpenAsync();
+        }
+        catch (Exception exception) when (exception is Microsoft.JSInterop.JSException or System.Text.Json.JsonException)
+        {
+            // Saved data that cannot be read must not leave a dead page.
+            _failed = true;
+        }
+
+        if (Register.Till is { } till)
+        {
+            till.Changed += Redraw;
+            if (till.Waiting.Count == 0)
+            {
+                till.Prompt(Heading.Prompt);
+            }
+        }
+    }
+
+    public void Dispose()
+    {
+        Register.Changed -= Redraw;
+        Navigation.LocationChanged -= Moved;
+        if (Register.Till is { } till)
+        {
+            till.Changed -= Redraw;
+        }
+    }
+
+    private string? Current(string screen) => screen == _screen ? "page" : null;
+
+    private void Redraw() => InvokeAsync(StateHasChanged);
+
+    private void Moved(object? sender, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs args)
+    {
+        ReadAddress();
+        Register.Till?.Prompt(Heading.Prompt);
+        Redraw();
+    }
+
+    private void ReadAddress()
+    {
+        var name = new Uri(Navigation.Uri).Fragment.TrimStart('#');
+        _screen = name is "history" or "close" ? name : "charge";
+    }
+}

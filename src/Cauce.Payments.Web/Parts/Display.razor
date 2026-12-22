@@ -1,0 +1,13 @@
+@* The answer of the machine. A new element for each message, so browser translation keeps up. *@
+<div class="lcd small">
+    <div class="line" aria-live="polite"><p @key="Till.Message">@Till.Message</p></div>
+    @if (Till.Undoable is not null)
+    {
+        <button class="key undo" type="button" @onclick="Till.Undo">Undo</button>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public required Till Till { get; set; }
+}

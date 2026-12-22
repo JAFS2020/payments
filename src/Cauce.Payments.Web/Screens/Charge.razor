@@ -1,0 +1,90 @@
+@inject Register Register
+@implements IDisposable
+
+<section aria-label="Keypad">
+    <div class="lcd">
+        <div class="status">
+            <span @key="Till.IsOnline">@(Till.IsOnline ? "Online" : "Offline")</span>
+            <span @key="Till.Waiting.Count">@Till.Waiting.Count waiting</span>
+        </div>
+        <div class="amount" translate="no">@Money.Format(Till.TypedCents)</div>
+        <div class="line" aria-live="polite"><p @key="Till.Message">@Till.Message</p></div>
+    </div>
+    @if (Tip is { } tip)
+    {
+        <p class="tip" @key="tip">@tip</p>
+    }
+    <div class="keys @(Till.Lesson == Lesson.TypeAmount ? "next" : "")">
+        <div class="methods" role="group" aria-label="Payment method">
+            @foreach (var method in Enum.GetValues<PaymentMethod>())
+            {
+                <button class="key" type="button" aria-pressed="@(Till.Method == method ? "true" : "false")"
+                        @onclick="() => Till.Choose(method)">@method</button>
+            }
+        </div>
+        @foreach (var digit in new[] { 1, 2, 3, 4, 5, 6, 7, 8, 9 })
+        {
+            <button class="key digit" type="button" @onclick="() => Till.Type(digit)">@digit</button>
+        }
+        <button class="key" type="button" @onclick="Till.Clear">Clear</button>
+        <button class="key digit" type="button" @onclick="() => Till.Type(0)">0</button>
+        <button class="key digit" type="button" @onclick="() => { Till.Type(0); Till.Type(0); }">00</button>
+        <button class="key pay @(Till.Lesson is Lesson.PressPay or Lesson.SellOffline ? "next" : "")" type="button" @onclick="Till.PayAsync">Pay</button>
+        <button class="key twice" type="button" @onclick="Till.SendLastAgainAsync">Send the last one again</button>
+    </div>
+</section>
+
+<section class="printer" aria-label="Receipts">
+    <div class="slot"></div>
+    <div class="paper" tabindex="0" role="region" aria-label="Printed receipts">
+        <ol class="roll">
+            @foreach (var (copy, index) in Till.Duplicates.Select((copy, index) => (copy, index)))
+            {
+                <li class="ticket" @key="@($"copy-{Till.Duplicates.Count - index}")"><Ticket Title="Not charged again" Request="copy.Payment.Request" IsDuplicate="true" /></li>
+            }
+            @foreach (var saved in Till.Waiting.Reverse())
+            {
+                <li class="ticket" @key="saved.Payment.Request.Key"><Ticket Title="Saved here" Request="saved.Payment.Request" /></li>
+            }
+            @foreach (var payment in Till.Payments.Take(12))
+            {
+                <li class="ticket" @key="payment.Request.Key"><Ticket Title="@($"No. {payment.Number}")" Request="payment.Request" Status="payment.Status" /></li>
+            }
+        </ol>
+    </div>
+</section>
+
+@code {
+    [Parameter, EditorRequired]
+    public required Till Till { get; set; }
+
+    private string? Tip => Till.Lesson switch
+    {
+        Lesson.TypeAmount => "Type any amount.",
+        Lesson.PressPay => "Now press Pay.",
+        Lesson.Unplug => "Pull the red lever.",
+        Lesson.SellOffline => "No internet. Charge again.",
+        Lesson.PlugIn => "Plug it back and watch.",
+        _ => null,
+    };
+
+    protected override void OnInitialized() => Register.KeyDown += Press;
+
+    public void Dispose() => Register.KeyDown -= Press;
+
+    private void Press(string key) => InvokeAsync(async () =>
+    {
+        switch (key)
+        {
+            case "Enter":
+                await Till.PayAsync();
+                break;
+            case "Backspace":
+                Till.Clear();
+                break;
+            default:
+                Till.Type(key[0] - '0');
+                break;
+        }
+    });
+}

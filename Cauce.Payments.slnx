@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Cauce.Payments.Api/Cauce.Payments.Api.csproj" />
+    <Project Path="src/Cauce.Payments.Core/Cauce.Payments.Core.csproj" />
+    <Project Path="src/Cauce.Payments.Web/Cauce.Payments.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Cauce.Payments.Tests/Cauce.Payments.Tests.csproj" />
+  </Folder>
+</Solution>

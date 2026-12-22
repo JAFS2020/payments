@@ -1,0 +1,8 @@
+bin/
+obj/
+dist/
+node_modules/
+test-results/
+playwright-report/
+.vs/
+*.user

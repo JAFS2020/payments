@@ -1,0 +1,8 @@
+bin/
+obj/
+dist/
+test-results/
+packages.lock.json
+package-lock.json
+*.razor
+docs/api/openapi.json

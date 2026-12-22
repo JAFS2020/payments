@@ -1,0 +1,20 @@
+{
+  "name": "cauce-payments-checks",
+  "private": true,
+  "type": "module",
+  "description": "Browser tests and formatting. The product itself needs only .NET.",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test:e2e": "playwright test"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.66.1",
+    "prettier": "3.10.3",
+    "sirv-cli": "3.0.1"
+  }
+}

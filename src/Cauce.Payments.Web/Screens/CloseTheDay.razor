@@ -1,0 +1,69 @@
+@inject Register Register
+
+<section aria-label="Cash drawer">
+    <div class="lcd small total">
+        <span>In the drawer</span>
+        <div class="amount" translate="no">@Money.Format(Drawer.TotalCents)</div>
+    </div>
+    <ul class="drawer">
+        @foreach (var pile in Drawer.Piles.Where(pile => pile.Count > 0))
+        {
+            <li @key="pile.Cents" class="@(pile.Cents >= 500 ? "note" : "coin")">
+                <button type="button" @onclick="() => Drawer.TakeOne(pile.Cents)">
+                    <span class="sr">Take one </span><b translate="no">@Money.Format(pile.Cents)</b>
+                    <span translate="no">x @pile.Count</span>
+                </button>
+            </li>
+        }
+    </ul>
+    <p class="hint">Tap a note to take it.</p>
+</section>
+
+<section class="detail" aria-label="Day report">
+    <Display Till="Till" />
+    <button class="key pay" type="button" @onclick="CloseAsync">Close the day</button>
+    @if (Till.Role != Role.Supervisor)
+    {
+        <button class="key" type="button" @onclick="() => Till.TurnKey(Role.Supervisor)">Use the supervisor key</button>
+    }
+    @if (_closed is { } closed)
+    {
+        <div class="receipt report" @key="closed">
+            <dl>
+                <dt>It should have</dt>
+                <dd>@Money.Format(closed.ExpectedCents)</dd>
+                <dt>It has</dt>
+                <dd>@Money.Format(closed.CountedCents)</dd>
+            </dl>
+            @if (closed.DifferenceCents == 0)
+            {
+                <b>It matches.</b>
+            }
+            else
+            {
+                <b>@Money.Format(Math.Abs(closed.DifferenceCents)) @(closed.DifferenceCents < 0 ? "missing." : "extra.")</b>
+                <p>It is written in the log.</p>
+            }
+        </div>
+    }
+</section>
+
+@code {
+    private DayClosed? _closed;
+
+    [Parameter, EditorRequired]
+    public required Till Till { get; set; }
+
+    private CashDrawer Drawer => Register.Drawer;
+
+    protected override Task OnInitializedAsync() => Register.RefreshDrawerAsync();
+
+    private async Task CloseAsync()
+    {
+        if (await Till.CloseDayAsync(Drawer.TotalCents) is { Value: { } closed })
+        {
+            _closed = closed;
+            await Register.RefreshDrawerAsync();
+        }
+    }
+}

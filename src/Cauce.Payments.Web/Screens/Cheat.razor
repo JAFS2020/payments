@@ -1,0 +1,27 @@
+@inject BrowserBridge Browser
+
+<section class="cheat" aria-labelledby="cheat-title">
+    <h2 id="cheat-title">Now try to cheat it.</h2>
+    <p>You have a machine full of payments in your hands. Pick a trick.</p>
+    <div class="hatch">
+        <div class="tools">
+            <button class="key" type="button" @onclick="() => TryAsync(trial => trial.ReadAsync())">Read what is saved</button>
+            <button class="key" type="button" @onclick="() => TryAsync(trial => trial.ChangeAmountAsync())">Change 120.00 to 1.00</button>
+            <button class="key" type="button" @onclick="() => TryAsync(trial => trial.SendTwiceAsync())">Charge it twice</button>
+            <button class="key" type="button" @onclick="() => TryAsync(trial => trial.HideAsync())">Hide one payment</button>
+        </div>
+        <div class="verdict" aria-live="polite">
+            <div @key="_verdict">
+                <b>@_verdict.Title</b>
+                <p>@_verdict.Text</p>
+                <code translate="no">@_verdict.Proof</code>
+            </div>
+        </div>
+    </div>
+</section>
+
+@code {
+    private Verdict _verdict = new("Pick a trick.", "Real cryptography answers. No result is prepared.", "");
+
+    private async Task TryAsync(Func<Trial, Task<Verdict>> attack) => _verdict = await Trial.RunAsync(Browser, attack);
+}

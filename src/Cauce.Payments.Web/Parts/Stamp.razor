@@ -1,0 +1,20 @@
+<span class="stamp @Look.Style" @key="Look">@Look.Text</span>
+
+@code {
+    /// <summary>Without a status, the payment is still on the device.</summary>
+    [Parameter]
+    public PaymentStatus? Status { get; set; }
+
+    [Parameter]
+    public bool IsDuplicate { get; set; }
+
+    private (string Text, string Style) Look => IsDuplicate ? ("DUPLICATE", "bad") : Status switch
+    {
+        null => ("WAITING", "wait"),
+        PaymentStatus.Paid => ("PAID", "good"),
+        PaymentStatus.InReview => ("ON HOLD", "wait"),
+        PaymentStatus.Declined => ("DECLINED", "bad"),
+        PaymentStatus.PartlyRefunded => ("PART RETURNED", "back"),
+        _ => ("RETURNED", "back"),
+    };
+}

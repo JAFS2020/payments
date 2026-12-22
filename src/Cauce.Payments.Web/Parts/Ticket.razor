@@ -1,0 +1,18 @@
+<span>@Title</span>
+<b>@Money.Format(Request.Cents)</b>
+<span>@Request.Method, @Time.Of(Request.AtMs)</span>
+<Stamp Status="Status" IsDuplicate="IsDuplicate" />
+
+@code {
+    [Parameter, EditorRequired]
+    public required string Title { get; set; }
+
+    [Parameter, EditorRequired]
+    public required PaymentRequest Request { get; set; }
+
+    [Parameter]
+    public PaymentStatus? Status { get; set; }
+
+    [Parameter]
+    public bool IsDuplicate { get; set; }
+}
