@@ -2,6 +2,12 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com). Versions: [Semantic Versioning](https://semver.org).
 
+## 1.0.1 - 2026-12-22
+
+### Security
+
+- The offline copy only obeys messages from its own site. CodeQL found it.
+
 ## 1.0.0 - 2026-12-22
 
 ### Added

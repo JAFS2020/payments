@@ -14,7 +14,9 @@ const LEFT_OUT = /^service-worker/;
 
 self.addEventListener('install', (event) => event.waitUntil(save()));
 self.addEventListener('activate', (event) => event.waitUntil(cleanAndControl()));
-self.addEventListener('message', ({ data }) => data === 'activate' && self.skipWaiting());
+self.addEventListener('message', ({ data, origin }) => {
+  if (origin === self.location.origin && data === 'activate') self.skipWaiting();
+});
 self.addEventListener('fetch', (event) => {
   const { pathname, origin } = new URL(event.request.url);
   if (origin !== self.location.origin) return;
